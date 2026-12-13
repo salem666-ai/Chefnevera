@@ -8,7 +8,7 @@ import {
 import { CookingModeModal } from './components/CookingModeModal';
 import { MiRefriView } from './components/MiRefriView';
 import { PhotoScanModal } from './components/PhotoScanModal';
-import { OfflineIndicator } from './components/PWAHelpers';
+import { OfflineIndicator, PWAInstallButton } from './components/PWAHelpers';
 import { RecipeDetailModal } from './components/RecipeDetailModal';
 import { SavingsPlanView } from './components/SavingsPlanView';
 import { ShoppingListView } from './components/ShoppingListView';
@@ -392,19 +392,26 @@ export default function App() {
     <div className="min-h-screen bg-[#F2F0EC] sm:py-4">
       <div className="max-w-[480px] mx-auto min-h-screen sm:min-h-[calc(100vh-2rem)] sm:rounded-3xl bg-[#FAFAF9] shadow-2xl border border-stone-200/80 flex flex-col relative overflow-x-clip">
         {/* Compact Sticky Top Header (52px) */}
-        <header className="sticky top-0 z-30 h-[52px] px-4 bg-[#FAFAF9]/95 backdrop-blur-md border-b border-stone-200/80 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-[52px] px-3.5 sm:px-4 bg-[#FAFAF9]/95 backdrop-blur-md border-b border-stone-200/80 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-lg font-extrabold tracking-tight text-[#1C1917] whitespace-nowrap shrink-0">
               Chef<span className="text-[#10B981]">Nevera</span>
             </span>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
-            <span className="text-xs font-semibold text-stone-500 whitespace-nowrap font-mono-num">
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-[11px] sm:text-xs font-semibold text-stone-500 whitespace-nowrap font-mono-num">
               {planTier === 'hogar'
-                ? 'Plan Hogar'
+                ? 'Hogar'
                 : `Gratis · ${dailyUsage.count}/${DAILY_FREE_LIMIT}`}
             </span>
+
+            <PWAInstallButton
+              variant="header"
+              onInstalled={() =>
+                showToast('¡ChefNevera instalada en tu dispositivo!')
+              }
+            />
 
             <TesterMenu
               planTier={planTier}
