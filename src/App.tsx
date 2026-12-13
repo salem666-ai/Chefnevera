@@ -14,12 +14,18 @@ import { SavingsPlanView } from './components/SavingsPlanView';
 import { ShoppingListView } from './components/ShoppingListView';
 import { TesterMenu } from './components/TesterMenu';
 import { WeeklyMenuView } from './components/WeeklyMenuView';
-import { getIngredientAisle, TEST_INGREDIENTS } from './data/ingredients';
+import {
+  getIngredientAisle,
+  inferIngredientMeta,
+  TEST_INGREDIENTS,
+} from './data/ingredients';
 import { RECETAS_DB } from './data/recipes';
 import type {
   Aisle,
   CuisineFilter,
   DailySearchUsage,
+  IngredientCategory,
+  IngredientItem,
   MealSlot,
   PlanTier,
   RankedRecipe,
@@ -37,6 +43,7 @@ import {
 import {
   getTodayKey,
   loadDailyUsage,
+  loadInitialCustomIngredients,
   loadInitialPlanTier,
   loadInitialShoppingList,
   loadInitialWeeklyPlan,
@@ -60,6 +67,9 @@ export default function App() {
   );
   const [selectedIngredients, setSelectedIngredients] = useState<string[]>(() =>
     readStorage<string[]>(STORAGE_KEYS.selectedIngredients, [])
+  );
+  const [customIngredients, setCustomIngredients] = useState<IngredientItem[]>(
+    () => loadInitialCustomIngredients()
   );
   const [activeCuisine, setActiveCuisine] =
     useState<CuisineFilter>('Salvadoreña');
@@ -104,6 +114,10 @@ export default function App() {
   useEffect(() => {
     writeStorage(STORAGE_KEYS.selectedIngredients, selectedIngredients);
   }, [selectedIngredients]);
+
+  useEffect(() => {
+    writeStorage(STORAGE_KEYS.customIngredients, customIngredients);
+  }, [customIngredients]);
 
   useEffect(() => {
     writeStorage(STORAGE_KEYS.favorites, favorites);
@@ -174,6 +188,41 @@ export default function App() {
     setSelectedIngredients((prev) =>
       prev.includes(name) ? prev.filter((item) => item !== name) : [...prev, name]
     );
+  };
+
+  const handleAddCustomIngredient = (
+    rawName: string,
+    preferredCategory?: IngredientCategory
+  ) => {
+    const trimmed = rawName.trim().replace(/\s+/g, ' ');
+    if (!trimmed) return;
+
+    const existingCustom = customIngredients.find(
+      (item) => item.name.toLowerCase() === trimmed.toLowerCase()
+    );
+
+    if (existingCustom) {
+      setSelectedIngredients((prev) =>
+        prev.includes(existingCustom.name)
+          ? prev
+          : [...prev, existingCustom.name]
+      );
+      showToast(`"${existingCustom.name}" agregado a tu refri`);
+      return;
+    }
+
+    const newItem = inferIngredientMeta(trimmed, preferredCategory);
+    setCustomIngredients((prev) => [newItem, ...prev]);
+    setSelectedIngredients((prev) =>
+      prev.includes(newItem.name) ? prev : [...prev, newItem.name]
+    );
+    showToast(`"${newItem.name}" guardado en tu refri`);
+  };
+
+  const handleRemoveCustomIngredient = (id: string, name: string) => {
+    setCustomIngredients((prev) => prev.filter((item) => item.id !== id));
+    setSelectedIngredients((prev) => prev.filter((item) => item !== name));
+    showToast(`"${name}" eliminado de tus ingredientes`);
   };
 
   const handleApplyScannedIngredients = (ingredients: string[]) => {
@@ -373,6 +422,7 @@ export default function App() {
           {activeTab === 'refri' && (
             <MiRefriView
               selectedIngredients={selectedIngredients}
+              customIngredients={customIngredients}
               activeCuisine={activeCuisine}
               timeFilter={timeFilter}
               rankedRecipes={rankedRecipes}
@@ -384,6 +434,8 @@ export default function App() {
               limitWarningOpen={limitWarningOpen}
               onDismissLimitWarning={() => setLimitWarningOpen(false)}
               onToggleIngredient={handleToggleIngredient}
+              onAddCustomIngredient={handleAddCustomIngredient}
+              onRemoveCustomIngredient={handleRemoveCustomIngredient}
               onClearIngredients={() => {
                 setSelectedIngredients([]);
                 setCustomRecipe(null);

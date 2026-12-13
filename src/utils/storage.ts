@@ -1,4 +1,4 @@
-import type { DailySearchUsage, PlanTier, ShoppingItem, WeeklyPlan } from '../types/chef';
+import type { DailySearchUsage, IngredientItem, PlanTier, ShoppingItem, WeeklyPlan } from '../types/chef';
 import { createEmptyWeeklyPlan } from './recipeEngine';
 
 export const STORAGE_KEYS = {
@@ -10,6 +10,7 @@ export const STORAGE_KEYS = {
   savingsTotal: 'chefnevera_savings_total',
   cookedCount: 'chefnevera_cooked_count',
   selectedIngredients: 'chefnevera_selected_ingredients',
+  customIngredients: 'chefnevera_custom_ingredients',
   searchHistory: 'chefnevera_search_history',
 } as const;
 
@@ -64,4 +65,8 @@ export function loadInitialWeeklyPlan(): WeeklyPlan {
     STORAGE_KEYS.weeklyPlan,
     createEmptyWeeklyPlan()
   );
+}
+
+export function loadInitialCustomIngredients(): IngredientItem[] {
+  return readStorage<IngredientItem[]>(STORAGE_KEYS.customIngredients, []);
 }

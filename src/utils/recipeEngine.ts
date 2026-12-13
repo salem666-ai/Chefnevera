@@ -121,52 +121,52 @@ interface StyleProfile {
 const STYLE_PROFILES: Record<CuisineStyle, StyleProfile> = {
   Salvadoreña: {
     cuisine: 'Salvadoreña',
-    titlePrefix: 'Sartén casero salvadoreño',
+    titlePrefix: 'Cacerolada salvadoreña',
     baseTime: 15,
-    condiments: 'un sofrito rápido de tomate, cebolla, pizca de sal y comino',
-    technique: 'sofreír primero los aromáticos a fuego medio y sellar las proteínas hasta dorar',
-    finish: 'acompañar con tortillas de maíz calientes o un toque de crema',
-    substitution: '¿Te falta crema o queso duro? Usa requesón o un chorrito de leche tibia al final.',
+    condiments: 'un sofrito casero de tomate, cebolla, pizca de sal, comino o consomé',
+    technique: 'sofreír primero los olores a fuego medio y dorar parejo en cacerola',
+    finish: 'acompañar con tortillas calientitas de comal, cuajada o cremita salvadoreña',
+    substitution: '¿Sin crema o queso duro? Usá cuajada fresca, requesón o un chorrito de leche tibia al final.',
     savings: 7.5,
   },
   'Mexicana / Tex-Mex': {
     cuisine: 'Mexicana / Tex-Mex',
     titlePrefix: 'Salteado Tex-Mex al comal',
     baseTime: 15,
-    condiments: 'limón, comino, ajo y un toque picante al gusto',
-    technique: 'tostar ligeramente en sartén bien caliente para concentrar sabores',
-    finish: 'servir con tortillas calientes, limón fresco y aguacate si tienes a mano',
-    substitution: 'Si no tienes tortillas, sirve sobre arroz blanco o pan tostado estilo mollete.',
+    condiments: 'jugo de limón, comino, ajo picado y un toque picante al gusto',
+    technique: 'dorar rapidito en cacerola bien caliente para concentrar el sabor',
+    finish: 'servir con tortillas calientitas, chirmol de tomate y lascas de aguacate',
+    substitution: 'Si no tenés tortillas, servilo sobre arroz blanco o pan francés tostadito.',
     savings: 8.5,
   },
   'Italiana Rápida': {
     cuisine: 'Italiana Rápida',
-    titlePrefix: 'Trattoria exprés',
+    titlePrefix: 'Trattoria exprés en casa',
     baseTime: 18,
-    condiments: 'ajo laminado, aceite, pimienta negra y orégano seco',
-    technique: 'perfumar el aceite con ajo sin dorarlo de más e integrar con un chorrito de agua caliente',
-    finish: 'espolvorear queso rallado por encima para ligar la salsa',
-    substitution: 'El queso duro blando rallado funciona muy bien en lugar de queso parmesano.',
+    condiments: 'ajo en lasquitas, chorrito de aceite, pimienta negra y orégano seco',
+    technique: 'sofreír despacito el ajo sin quemarlo e integrar con un poquito de agua caliente',
+    finish: 'espolvorear queso duro rallado encima para espesar la salsita',
+    substitution: 'El queso duro blando bien rallado reemplaza súper bien al parmesano.',
     savings: 9.0,
   },
   'Asiática / Salteados': {
     cuisine: 'Asiática / Salteados',
-    titlePrefix: 'Wok rápido de casa',
+    titlePrefix: 'Salteado oriental de cacerola',
     baseTime: 14,
-    condiments: 'salsa de soya, ajo picado y un toque de pimienta',
-    technique: 'saltear a fuego alto en movimientos rápidos para que las verduras queden crocantes',
-    finish: 'servir recién salido del sartén con un toque de cebolla picada',
-    substitution: '¿Sin salsa de soya? Mezcla salsa inglesa con media cucharadita de azúcar o limón.',
+    condiments: 'salsa de soya, ajo picadito y un toque de pimienta',
+    technique: 'saltear a fuego vivo moviendo rápido para que las verduras queden tronadoras',
+    finish: 'servir recién bajado del fuego con cebollita picada encima',
+    substitution: '¿Se te acabó la salsa de soya? Usá salsa inglesa (Perrins) con unas gotitas de limón.',
     savings: 8.5,
   },
   'Ligera / Fit': {
     cuisine: 'Ligera / Fit',
-    titlePrefix: 'Bowl equilibrado',
+    titlePrefix: 'Plato ligero y rendidor',
     baseTime: 12,
-    condiments: 'jugo de limón, pimienta fresca y hierbas secas con mínimo aceite',
-    technique: 'cocinar a la plancha o al vapor suave para conservar frescura y nutrientes',
-    finish: 'añadir las grasas saludables como aguacate en frío al momento de servir',
-    substitution: 'Cambia proteínas entre huevo, atún o pollo según lo que tengas abierto.',
+    condiments: 'jugo de limón, pimienta fresca y hierbitas con apenas unas gotas de aceite',
+    technique: 'cocinar a la plancha o sudado a fuego mansito para cuidar la frescura',
+    finish: 'sumar el aguacate o las hierbas frescas ya fuera del fuego',
+    substitution: 'Podés rotar la proteína entre huevo, atún, pollo o cuajada según lo que haya en la refri.',
     savings: 8.0,
   },
 };
@@ -185,10 +185,14 @@ export function inventRecipeFromIngredients(
 
   const highlight = cleanList.slice(0, 3).join(', ');
   const mainProteins = cleanList.filter((n) =>
-    /huevo|pollo|carne|atún|salchicha|jamón|frijol|queso|quesillo|requesón/i.test(n)
+    /huevo|pollo|carne|res|cerdo|chicharr|chorizo|longaniza|at[uú]n|sardina|camar|pescado|salchicha|jam[oó]n|frijol|queso|cuajada|quesillo|reques[oó]n/i.test(
+      n
+    )
   );
   const carbs = cleanList.filter((n) =>
-    /arroz|tortilla|pan|pasta|papa|plátano|guineo|avena/i.test(n)
+    /arroz|tortilla|pan|pasta|papa|yuca|pl[aá]tano|guineo|avena|elote|masa/i.test(
+      n
+    )
   );
   const veggies = cleanList.filter(
     (n) => !mainProteins.includes(n) && !carbs.includes(n)
@@ -199,35 +203,38 @@ export function inventRecipeFromIngredients(
   const ingredients = cleanList.map((name) => {
     const lower = name.toLowerCase();
     if (lower.includes('huevo')) return { name, amountFor2: 3, unit: 'unidades' };
-    if (lower.includes('pollo') || lower.includes('carne')) return { name, amountFor2: 200, unit: 'g', prep: 'en trozos pequeños' };
-    if (lower.includes('atún')) return { name, amountFor2: 2, unit: 'latas', prep: 'escurridas' };
-    if (lower.includes('tortilla')) return { name, amountFor2: 4, unit: 'unidades' };
+    if (/pollo|carne|chicharr|chorizo|cerdo|res/.test(lower))
+      return { name, amountFor2: 200, unit: 'g', prep: 'en trocitos' };
+    if (lower.includes('atún')) return { name, amountFor2: 2, unit: 'latas', prep: 'bien escurridas' };
+    if (lower.includes('tortilla')) return { name, amountFor2: 4, unit: 'unidades', prep: 'calientitas' };
     if (lower.includes('arroz') || lower.includes('frijol')) return { name, amountFor2: 1, unit: 'taza' };
-    if (lower.includes('queso') || lower.includes('quesillo')) return { name, amountFor2: 75, unit: 'g' };
+    if (/queso|quesillo|cuajada/.test(lower)) return { name, amountFor2: 75, unit: 'g', prep: 'boronado o en lascas' };
     if (lower.includes('crema') || lower.includes('salsa')) return { name, amountFor2: 3, unit: 'cdas' };
     if (lower.includes('pasta')) return { name, amountFor2: 160, unit: 'g' };
-    return { name, amountFor2: 1.5, unit: 'unidades', prep: 'listas para cocinar' };
+    if (/chipil|mora|loroco|cilantro|espinaca|berro/.test(lower))
+      return { name, amountFor2: 1, unit: 'taza', prep: 'bien lavadas y deshojadas' };
+    return { name, amountFor2: 1.5, unit: 'unidades', prep: 'listas para sofreír' };
   });
 
   const step1 = veggies.length > 0
-    ? `Lava y pica ${veggies.join(', ')} en trozos medianos para que se cocinen parejo.`
-    : `Alista tus ingredientes (${cleanList.join(', ')}) junto a la estufa para trabajar en menos de ${timeMinutes} minutos.`;
+    ? `Lavá y picá ${veggies.join(', ')} en trocitos parejos en un huacalito para que se cocinen rapidito.`
+    : `Alistá ${cleanList.join(', ')} junto a la cocina para sacar el plato en menos de ${timeMinutes} minutos.`;
 
-  const step2 = `Calienta una sartén amplia a fuego medio con una cucharadita de aceite y prepara ${profile.condiments}.`;
+  const step2 = `Calentá una cacerola amplia a fuego medio con un chorrito de aceite y armá ${profile.condiments}.`;
 
   const step3 = mainProteins.length > 0
-    ? `Agrega ${mainProteins.join(' y ')} aplicando la técnica de ${profile.technique} durante 5 a 7 minutos.`
-    : `Integra los ingredientes principales aplicando la técnica de ${profile.technique} por 5 minutos.`;
+    ? `Echá ${mainProteins.join(' y ')} aplicando la técnica de ${profile.technique} durante 5 a 7 minutos.`
+    : `Integrá los ingredientes en la cacerola aplicando la técnica de ${profile.technique} por unos 5 minutos.`;
 
   const step4 = carbs.length > 0
-    ? `Combina o acompaña con ${carbs.join(' y ')} tibios para que absorban el jugo del sartén.`
-    : `Ajusta el punto de sal y cocina 2 minutos adicionales tapado para concentrar aromas.`;
+    ? `Sumá o serví con ${carbs.join(' y ')} bien calientitos para que agarren todo el juguito de la cacerola.`
+    : `Probá de sal, tapá la cacerola y dejá sudar 2 minutos a fuego mansito para que se junten los sabores.`;
 
-  const step5 = `Sirve caliente al instante; te sugerimos ${profile.finish}.`;
+  const step5 = `Serví bien caliente al momento; te recomendamos ${profile.finish}.`;
 
   return {
     id: `custom-${Date.now()}`,
-    code: 'CHEF-IA',
+    code: 'CHEF-SV',
     title: `${profile.titlePrefix} con ${highlight}`,
     cuisine: targetCuisine,
     timeMinutes,

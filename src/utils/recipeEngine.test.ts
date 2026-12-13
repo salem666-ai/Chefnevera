@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RECETAS_DB } from '../data/recipes';
-import { TEST_INGREDIENTS } from '../data/ingredients';
+import { inferIngredientMeta, TEST_INGREDIENTS } from '../data/ingredients';
 import {
   calculateWeeklySavings,
   formatScaledAmount,
@@ -42,16 +42,32 @@ test('formatScaledAmount scales 1, 2, and 4 servings accurately', () => {
   assert.equal(formatScaledAmount(3, 1), '1 ½');
 });
 
-test('inventRecipeFromIngredients generates coherent recipe in active cuisine', () => {
+test('inventRecipeFromIngredients generates coherent Salvadoran recipe with custom ingredients', () => {
   const custom = inventRecipeFromIngredients(
-    ['Huevos', 'Tomate', 'Aguacate'],
-    'Mexicana / Tex-Mex'
+    ['Huevos', 'Chipilín', 'Cuajada'],
+    'Salvadoreña'
   );
-  assert.equal(custom.cuisine, 'Mexicana / Tex-Mex');
+  assert.equal(custom.cuisine, 'Salvadoreña');
   assert.equal(custom.isCustomGenerated, true);
-  assert.ok(custom.steps.length >= 4);
-  assert.ok(custom.ingredients.length === 3);
+  assert.ok(custom.title.includes('Cacerolada salvadoreña'));
+  assert.ok(custom.steps.some((step) => /cacerola|huacalito|comal/i.test(step)));
+  assert.equal(custom.ingredients.length, 3);
   assert.ok(custom.timeMinutes >= 10 && custom.timeMinutes <= 30);
+});
+
+test('inferIngredientMeta categorizes custom Salvadoran ingredients accurately', () => {
+  const chipilin = inferIngredientMeta('chipilín');
+  assert.equal(chipilin.name, 'Chipilín');
+  assert.equal(chipilin.category, 'Verduras y Hierbas');
+  assert.equal(chipilin.aisle, 'Verdulería');
+
+  const cuajada = inferIngredientMeta('cuajada fresca');
+  assert.equal(cuajada.category, 'Proteínas y Lácteos');
+  assert.equal(cuajada.aisle, 'Lácteos y Carnes');
+
+  const chicharron = inferIngredientMeta('chicharrón');
+  assert.equal(chicharron.category, 'Proteínas y Lácteos');
+  assert.equal(chicharron.aisle, 'Lácteos y Carnes');
 });
 
 test('generateWeeklyMenu fills all 10 weekday slots and calculates savings', () => {

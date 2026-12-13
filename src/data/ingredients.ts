@@ -102,34 +102,75 @@ export function getIngredientAisle(ingredientName: string): Aisle {
   if (found) return found.aisle;
 
   if (
-    normalized.includes('pollo') ||
-    normalized.includes('carne') ||
-    normalized.includes('queso') ||
-    normalized.includes('crema') ||
-    normalized.includes('huevo') ||
-    normalized.includes('requesón') ||
-    normalized.includes('jamón') ||
-    normalized.includes('salchicha') ||
-    normalized.includes('leche')
+    /pollo|carne|res|cerdo|chicharr|chorizo|longaniza|queso|cuajada|crema|huevo|reques|jam[oó]n|salchicha|leche|camar[oó]n|pescado/.test(
+      normalized
+    )
   ) {
     return 'Lácteos y Carnes';
   }
   if (
-    normalized.includes('tomate') ||
-    normalized.includes('cebolla') ||
-    normalized.includes('chile') ||
-    normalized.includes('papa') ||
-    normalized.includes('aguacate') ||
-    normalized.includes('limón') ||
-    normalized.includes('repollo') ||
-    normalized.includes('zanahoria') ||
-    normalized.includes('loroco') ||
-    normalized.includes('güisquil') ||
-    normalized.includes('pipián') ||
-    normalized.includes('plátano') ||
-    normalized.includes('guineo')
+    /tomate|cebolla|chile|papa|aguacate|lim[oó]n|repollo|zanahoria|loroco|g[uü]isquil|pipi[aá]n|pl[aá]tano|guineo|chipil[ií]n|mora|yuca|ayote|ejote|cilantro|hierbabuena|r[aá]bano|pepino|elote|pacaya|flor de izote|berro/.test(
+      normalized
+    )
   ) {
     return 'Verdulería';
   }
   return 'Abarrotes';
+}
+
+export function inferIngredientMeta(
+  rawName: string,
+  preferredCategory?: IngredientCategory
+): IngredientItem {
+  const cleanName = rawName.trim().replace(/\s+/g, ' ');
+  const formattedName =
+    cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
+  const lower = formattedName.toLowerCase();
+
+  let category: IngredientCategory = preferredCategory ?? 'Despensa y Básicos';
+  if (!preferredCategory) {
+    if (
+      /pollo|carne|res|cerdo|chicharr|chorizo|longaniza|queso|cuajada|crema|huevo|reques|jam[oó]n|salchicha|leche|at[uú]n|sardina|camar[oó]n|pescado/.test(
+        lower
+      )
+    ) {
+      category = 'Proteínas y Lácteos';
+    } else if (
+      /tomate|cebolla|chile|papa|aguacate|lim[oó]n|repollo|zanahoria|loroco|g[uü]isquil|pipi[aá]n|chipil[ií]n|mora|yuca|ayote|ejote|cilantro|hierbabuena|r[aá]bano|pepino|elote|pacaya|izote|berro|espinaca|br[oó]coli|lechuga/.test(
+        lower
+      )
+    ) {
+      category = 'Verduras y Hierbas';
+    }
+  }
+
+  let emoji = '🧺';
+  if (category === 'Proteínas y Lácteos') {
+    if (/queso|cuajada|crema|reques|leche/.test(lower)) emoji = '🧀';
+    else if (/camar|pescado|at[uú]n|sardina/.test(lower)) emoji = '🐟';
+    else emoji = '🥩';
+  } else if (category === 'Verduras y Hierbas') {
+    if (/chipil|mora|cilantro|hierbabuena|loroco|berro|izote|espinaca/.test(lower)) emoji = '🌿';
+    else if (/yuca|papa|camote/.test(lower)) emoji = '🥔';
+    else if (/elote/.test(lower)) emoji = '🌽';
+    else emoji = '🥬';
+  } else {
+    if (/pan|tortilla|masa|harina|maseca/.test(lower)) emoji = '🫓';
+    else if (/salsa|consom|aceite|vinagre/.test(lower)) emoji = '🫙';
+    else emoji = '🧺';
+  }
+
+  const slug = lower
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+  return {
+    id: `custom-${slug || Date.now()}`,
+    name: formattedName,
+    emoji,
+    category,
+    aisle: getIngredientAisle(formattedName),
+  };
 }
