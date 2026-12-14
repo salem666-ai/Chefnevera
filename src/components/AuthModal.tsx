@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
+  Copy,
   Crown,
+  ExternalLink,
   LogIn,
   LogOut,
   RefreshCw,
@@ -31,13 +34,32 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     isAdmin,
     accessStatus,
     authError,
+    suggestNewTab,
     signingIn,
     signInWithGoogle,
     signOutUser,
     refreshAuthorization,
   } = useAuth();
+  const [copiedLink, setCopiedLink] = useState(false);
 
   if (!isOpen || typeof document === 'undefined') return null;
+
+  let isInIframe = false;
+  try {
+    isInIframe = window.self !== window.top;
+  } catch {
+    isInIframe = true;
+  }
+
+  const handleCopyUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      setCopiedLink(false);
+    }
+  };
 
   const content = (
     <div
@@ -90,10 +112,43 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         {authError && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-2xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-800"
+            className="rounded-2xl bg-rose-50 border border-rose-200 p-3 space-y-2.5 text-xs text-rose-800"
           >
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
-            <span>{authError}</span>
+            <div className="flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+              <span className="leading-relaxed">{authError}</span>
+            </div>
+
+            {(suggestNewTab || isInIframe) && (
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <a
+                  href={window.location.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white border border-rose-200 px-3 py-2 text-[11px] font-bold text-[#1C1917] hover:bg-stone-50 min-h-[38px]"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 text-[#10B981]" />
+                  <span>Abrir en pestaña nueva</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyUrl()}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white border border-rose-200 px-3 py-2 text-[11px] font-bold text-[#1C1917] hover:bg-stone-50 min-h-[38px]"
+                >
+                  {copiedLink ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[#10B981]" />
+                      <span>Copiado</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5 text-stone-500" />
+                      <span>Copiar enlace</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
         )}
 

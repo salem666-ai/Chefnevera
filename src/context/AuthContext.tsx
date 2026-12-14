@@ -7,6 +7,8 @@ import React, {
   useState,
 } from 'react';
 import {
+  browserPopupRedirectResolver,
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
   signOut,
@@ -20,6 +22,7 @@ import {
   recordUserLogin,
   type AppUserRecord,
 } from '../services/userDirectory';
+import { formatFirebaseAuthError } from '../utils/authErrors';
 
 export type AccessStatus =
   | 'guest'
@@ -35,6 +38,7 @@ interface AuthContextValue {
   isAdmin: boolean;
   accessStatus: AccessStatus;
   authError: string | null;
+  suggestNewTab: boolean;
   signingIn: boolean;
   signInWithGoogle: () => Promise<void>;
   signOutUser: () => Promise<void>;
@@ -52,6 +56,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [isAdmin, setIsAdmin] = useState(false);
   const [accessStatus, setAccessStatus] = useState<AccessStatus>('loading');
   const [authError, setAuthError] = useState<string | null>(null);
+  const [suggestNewTab, setSuggestNewTab] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
 
   const recordedLoginRef = useRef<string | null>(null);
@@ -127,6 +132,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   useEffect(() => {
+    void getRedirectResult(auth, browserPopupRedirectResolver).catch(() => {
+      // Ignore redirect checks when no redirect flow is active
+    });
+
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setFirebaseUser(user);
       void evaluateAccess(user);
@@ -137,21 +146,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const signInWithGoogle = useCallback(async () => {
     setSigningIn(true);
     setAuthError(null);
+    setSuggestNewTab(false);
     try {
-      await signInWithPopup(auth, googleProvider);
+      await signInWithPopup(auth, googleProvider, browserPopupRedirectResolver);
     } catch (error) {
-      const errCode = (error as { code?: string })?.code ?? '';
-      if (errCode === 'auth/popup-closed-by-user') {
-        setAuthError('Cerraste la ventana antes de completar el inicio de sesión.');
-      } else if (errCode === 'auth/popup-blocked') {
-        setAuthError(
-          'Tu navegador bloqueó la ventana de Google. Permití pop-ups e intentá de nuevo.'
-        );
-      } else {
-        setAuthError(
-          'No se pudo iniciar sesión con Google. Intentá nuevamente.'
-        );
-      }
+      console.error('Firebase Google Sign-In Error:', error);
+      const formatted = formatFirebaseAuthError(
+        error,
+        typeof window !== 'undefined' ? window.location.hostname : ''
+      );
+      setAuthError(formatted.message);
+      setSuggestNewTab(formatted.suggestNewTab);
     } finally {
       setSigningIn(false);
     }
@@ -159,6 +164,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const signOutUser = useCallback(async () => {
     setAuthError(null);
+    setSuggestNewTab(false);
     await signOut(auth);
   }, []);
 
@@ -175,6 +181,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         isAdmin,
         accessStatus,
         authError,
+        suggestNewTab,
         signingIn,
         signInWithGoogle,
         signOutUser,
