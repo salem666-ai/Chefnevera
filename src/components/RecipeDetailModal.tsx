@@ -6,6 +6,7 @@ import {
   Crown,
   Heart,
   Lightbulb,
+  RefreshCw,
   ShoppingCart,
   Volume2,
   X,
@@ -23,6 +24,7 @@ interface RecipeDetailModalProps {
   onMarkCooked: (recipe: Recipe) => void;
   onStartCookingMode: (recipe: Recipe) => void;
   onUpgradePlan: () => void;
+  onInventAnother?: () => void;
 }
 
 export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
@@ -35,6 +37,7 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
   onMarkCooked,
   onStartCookingMode,
   onUpgradePlan,
+  onInventAnother,
 }) => {
   const [servings, setServings] = useState<1 | 2 | 4>(2);
   const [addedFeedback, setAddedFeedback] = useState<string | null>(null);
@@ -130,6 +133,23 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
 
         {/* Scrollable body */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
+          {recipe.isCustomGenerated && onInventAnother && (
+            <div className="flex items-center justify-between gap-2 rounded-2xl bg-amber-50/90 border border-amber-200 px-3.5 py-2.5">
+              <p className="text-xs text-amber-950 font-medium leading-snug">
+                ¿Querés probar otra forma de prepararlo con lo mismo?
+              </p>
+              <button
+                type="button"
+                onClick={onInventAnother}
+                data-testid="modal-invent-another-btn"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#F97316] px-3 py-2 text-xs font-bold text-white hover:bg-[#EA580C] transition-colors whitespace-nowrap shrink-0 min-h-[38px]"
+              >
+                <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                <span>Otra idea</span>
+              </button>
+            </div>
+          )}
+
           {/* Servings selector */}
           <div className="flex items-center justify-between rounded-2xl bg-white p-3.5 border border-[#E7E5E4]">
             <span className="text-xs font-bold text-[#1C1917]">

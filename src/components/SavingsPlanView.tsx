@@ -1,5 +1,15 @@
 import React from 'react';
-import { Check, ChefHat, Crown, Heart, History, PiggyBank } from 'lucide-react';
+import {
+  Check,
+  ChefHat,
+  Crown,
+  Heart,
+  History,
+  LogIn,
+  PiggyBank,
+  Shield,
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { RECETAS_DB } from '../data/recipes';
 import type { PlanTier, Recipe } from '../types/chef';
 import { PWAInstallButton } from './PWAHelpers';
@@ -12,6 +22,8 @@ interface SavingsPlanViewProps {
   searchHistory: string[];
   onTogglePlan: () => void;
   onOpenRecipe: (recipe: Recipe) => void;
+  onOpenAuth: () => void;
+  onOpenAdmin: () => void;
 }
 
 export const SavingsPlanView: React.FC<SavingsPlanViewProps> = ({
@@ -22,7 +34,10 @@ export const SavingsPlanView: React.FC<SavingsPlanViewProps> = ({
   searchHistory,
   onTogglePlan,
   onOpenRecipe,
+  onOpenAuth,
+  onOpenAdmin,
 }) => {
+  const { firebaseUser, userRecord, isAdmin, accessStatus } = useAuth();
   const monthlyGoal = 55;
   const progressPercent = Math.min(
     100,
@@ -179,6 +194,55 @@ export const SavingsPlanView: React.FC<SavingsPlanViewProps> = ({
                 : 'Activar Plan Hogar ($2.49/mes)'}
             </button>
           </div>
+        </div>
+      </section>
+
+      {/* Account & Admin Panel Card */}
+      <section
+        aria-label="Cuenta y administración"
+        className="rounded-2xl bg-white border border-[#E7E5E4] p-4 space-y-3"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-[#1C1917]">
+              Cuenta y acceso
+            </h2>
+            <p className="text-xs text-stone-500 mt-0.5">
+              {firebaseUser
+                ? `${userRecord?.displayName || firebaseUser.displayName || firebaseUser.email} (${
+                    isAdmin
+                      ? 'Administrador'
+                      : accessStatus === 'authorized'
+                        ? 'Autorizado'
+                        : 'Acceso pendiente'
+                  })`
+                : 'Iniciá sesión con la cuenta creada por el administrador.'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={onOpenAuth}
+            className="w-full flex items-center justify-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-4 py-2.5 text-xs font-bold text-[#1C1917] hover:bg-stone-100 transition-colors min-h-[44px]"
+          >
+            <LogIn className="w-4 h-4 text-[#10B981]" />
+            <span>
+              {firebaseUser ? 'Administrar mi sesión' : 'Iniciar sesión con Google'}
+            </span>
+          </button>
+
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#1C1917] px-4 py-2.5 text-xs font-bold text-white hover:bg-stone-800 transition-colors min-h-[44px]"
+            >
+              <Shield className="w-4 h-4 text-[#10B981]" />
+              <span>Abrir Panel Administrativo de Usuarios</span>
+            </button>
+          )}
         </div>
       </section>
 

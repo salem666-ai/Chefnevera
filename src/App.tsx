@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   CalendarDays,
+  LogIn,
   PiggyBank,
   Refrigerator,
+  Shield,
+  ShieldAlert,
   ShoppingCart,
+  UserCheck,
 } from 'lucide-react';
+import { AdminPanelModal } from './components/AdminPanelModal';
+import { AuthModal } from './components/AuthModal';
 import { CookingModeModal } from './components/CookingModeModal';
 import { MiRefriView } from './components/MiRefriView';
 import { PhotoScanModal } from './components/PhotoScanModal';
@@ -14,6 +20,7 @@ import { SavingsPlanView } from './components/SavingsPlanView';
 import { ShoppingListView } from './components/ShoppingListView';
 import { TesterMenu } from './components/TesterMenu';
 import { WeeklyMenuView } from './components/WeeklyMenuView';
+import { useAuth } from './context/AuthContext';
 import {
   getIngredientAisle,
   inferIngredientMeta,
@@ -94,13 +101,34 @@ export default function App() {
     readStorage<string[]>(STORAGE_KEYS.searchHistory, [])
   );
 
+  const { firebaseUser, userRecord, isAdmin, accessStatus } = useAuth();
+
   const [customRecipe, setCustomRecipe] = useState<RankedRecipe | null>(null);
+  const [customVariationIndex, setCustomVariationIndex] = useState(0);
   const [selectedRankedRecipe, setSelectedRankedRecipe] =
     useState<RankedRecipe | null>(null);
   const [cookingRecipe, setCookingRecipe] = useState<Recipe | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [adminModalOpen, setAdminModalOpen] = useState(false);
   const [limitWarningOpen, setLimitWarningOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Sync assigned plan from Firestore when an authorized user signs in
+  useEffect(() => {
+    if (accessStatus === 'authorized') {
+      if (isAdmin) {
+        setPlanTier('hogar');
+      } else if (userRecord) {
+        setPlanTier(userRecord.planTier);
+      }
+    }
+  }, [accessStatus, isAdmin, userRecord]);
+
+  // Reset variation counter when ingredients or cuisine change
+  useEffect(() => {
+    setCustomVariationIndex(0);
+  }, [selectedIngredients, activeCuisine]);
 
   // Persist to localStorage
   useEffect(() => {
@@ -243,19 +271,13 @@ export default function App() {
     showToast(`Mostrando ${rankedRecipes.length} recetas disponibles`);
   };
 
-  const handleInventRecipe = () => {
-    const label =
-      selectedIngredients.length > 0
-        ? `A medida: ${selectedIngredients.slice(0, 2).join(' + ')}`
-        : `A medida (${activeCuisine})`;
-    const allowed = consumeSearchQuota(label);
-    if (!allowed) return;
-
+  const buildCustomRankedRecipe = (variationIdx: number): RankedRecipe => {
     const generated = inventRecipeFromIngredients(
       selectedIngredients,
-      activeCuisine
+      activeCuisine,
+      variationIdx
     );
-    const ranked: RankedRecipe = {
+    return {
       recipe: generated,
       availableIngredients:
         selectedIngredients.length > 0
@@ -264,8 +286,31 @@ export default function App() {
       missingIngredients: [],
       matchPercent: 100,
     };
+  };
+
+  const handleInventRecipe = () => {
+    const label =
+      selectedIngredients.length > 0
+        ? `A medida: ${selectedIngredients.slice(0, 2).join(' + ')}`
+        : `A medida (${activeCuisine})`;
+    const allowed = consumeSearchQuota(label);
+    if (!allowed) return;
+
+    const ranked = buildCustomRankedRecipe(customVariationIndex);
     setCustomRecipe(ranked);
     setSelectedRankedRecipe(ranked);
+    setCustomVariationIndex((prev) => prev + 1);
+  };
+
+  const handleInventAnother = () => {
+    const nextIdx = customVariationIndex;
+    const ranked = buildCustomRankedRecipe(nextIdx);
+    setCustomRecipe(ranked);
+    setSelectedRankedRecipe((prev) =>
+      prev?.recipe.isCustomGenerated ? ranked : prev
+    );
+    setCustomVariationIndex((prev) => prev + 1);
+    showToast(`Nueva idea generada (#${nextIdx + 1})`);
   };
 
   const handleTogglePlan = () => {
@@ -392,19 +437,46 @@ export default function App() {
     <div className="min-h-screen bg-[#F2F0EC] sm:py-4">
       <div className="max-w-[480px] mx-auto min-h-screen sm:min-h-[calc(100vh-2rem)] sm:rounded-3xl bg-[#FAFAF9] shadow-2xl border border-stone-200/80 flex flex-col relative overflow-x-clip">
         {/* Compact Sticky Top Header (52px) */}
-        <header className="sticky top-0 z-30 h-[52px] px-3.5 sm:px-4 bg-[#FAFAF9]/95 backdrop-blur-md border-b border-stone-200/80 flex items-center justify-between gap-2">
+        <header className="sticky top-0 z-30 h-[52px] px-3 sm:px-4 bg-[#FAFAF9]/95 backdrop-blur-md border-b border-stone-200/80 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-lg font-extrabold tracking-tight text-[#1C1917] whitespace-nowrap shrink-0">
+            <span className="text-base sm:text-lg font-extrabold tracking-tight text-[#1C1917] whitespace-nowrap shrink-0">
               Chef<span className="text-[#10B981]">Nevera</span>
             </span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="text-[11px] sm:text-xs font-semibold text-stone-500 whitespace-nowrap font-mono-num">
-              {planTier === 'hogar'
-                ? 'Hogar'
-                : `Gratis · ${dailyUsage.count}/${DAILY_FREE_LIMIT}`}
-            </span>
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => setAdminModalOpen(true)}
+                aria-label="Abrir panel administrativo"
+                data-testid="header-admin-btn"
+                className="inline-flex items-center gap-1 rounded-xl bg-[#1C1917] px-2.5 py-1.5 text-xs font-bold text-white hover:bg-stone-800 transition-colors whitespace-nowrap shrink-0 min-h-[38px]"
+              >
+                <Shield className="w-3.5 h-3.5 text-[#10B981]" />
+                <span>Admin</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setAuthModalOpen(true)}
+              aria-label={firebaseUser ? 'Mi cuenta' : 'Iniciar sesión'}
+              data-testid="header-auth-btn"
+              className="inline-flex items-center gap-1 rounded-xl border border-[#E7E5E4] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1C1917] hover:bg-stone-100 transition-colors whitespace-nowrap shrink-0 min-h-[38px]"
+            >
+              {firebaseUser ? (
+                <>
+                  <UserCheck className="w-3.5 h-3.5 text-[#10B981]" />
+                  <span className="hidden sm:inline">Cuenta</span>
+                </>
+              ) : (
+                <>
+                  <LogIn className="w-3.5 h-3.5 text-[#10B981]" />
+                  <span>Entrar</span>
+                </>
+              )}
+            </button>
 
             <PWAInstallButton
               variant="header"
@@ -426,6 +498,30 @@ export default function App() {
 
         {/* Main Scrollable Content */}
         <main className="flex-1 px-4 pt-4 pb-24">
+          {firebaseUser &&
+            (accessStatus === 'unauthorized' ||
+              accessStatus === 'suspended') && (
+              <div
+                role="alert"
+                className="mb-4 rounded-2xl bg-amber-50 border border-amber-300 px-3.5 py-3 flex items-center justify-between gap-2.5"
+              >
+                <div className="flex items-start gap-2 min-w-0">
+                  <ShieldAlert className="w-4 h-4 text-[#F97316] shrink-0 mt-0.5" />
+                  <p className="text-xs text-amber-950 leading-snug">
+                    {accessStatus === 'suspended'
+                      ? 'Tu acceso está suspendido por el administrador.'
+                      : 'Tu correo aún no ha sido habilitado en el panel de usuarios.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAuthModalOpen(true)}
+                  className="text-xs font-bold text-[#C2410C] hover:underline whitespace-nowrap shrink-0"
+                >
+                  Ver cuenta
+                </button>
+              </div>
+            )}
           {activeTab === 'refri' && (
             <MiRefriView
               selectedIngredients={selectedIngredients}
@@ -452,6 +548,7 @@ export default function App() {
               onOpenScanner={() => setScannerOpen(true)}
               onRunManualSearch={handleRunManualSearch}
               onInventRecipe={handleInventRecipe}
+              onInventAnother={handleInventAnother}
               onSelectRecipe={setSelectedRankedRecipe}
               onToggleFavorite={handleToggleFavorite}
               onUpgradePlan={() => {
@@ -495,6 +592,8 @@ export default function App() {
               searchHistory={searchHistory}
               onTogglePlan={handleTogglePlan}
               onOpenRecipe={openRecipeByModel}
+              onOpenAuth={() => setAuthModalOpen(true)}
+              onOpenAdmin={() => setAdminModalOpen(true)}
             />
           )}
 
@@ -606,11 +705,24 @@ export default function App() {
             setPlanTier('hogar');
             showToast('Plan Hogar activado');
           }}
+          onInventAnother={handleInventAnother}
         />
 
         <CookingModeModal
           recipe={cookingRecipe}
           onClose={() => setCookingRecipe(null)}
+        />
+
+        <AuthModal
+          isOpen={authModalOpen}
+          onClose={() => setAuthModalOpen(false)}
+          onOpenAdminPanel={() => setAdminModalOpen(true)}
+        />
+
+        <AdminPanelModal
+          isOpen={adminModalOpen}
+          onClose={() => setAdminModalOpen(false)}
+          onNotify={showToast}
         />
       </div>
     </div>

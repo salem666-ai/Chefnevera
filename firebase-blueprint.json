@@ -1,0 +1,130 @@
+{
+  "entities": {
+    "AppUser": {
+      "title": "AppUser",
+      "description": "Authorized application user created and managed by an administrator.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Normalized lowercase Google email address authorized to sign in.",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Full display name of the user.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "description": "Access role assigned by an administrator.",
+          "enum": ["user", "admin"]
+        },
+        "planTier": {
+          "type": "string",
+          "description": "Subscription plan assigned by an administrator.",
+          "enum": ["free", "hogar"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Account access status.",
+          "enum": ["active", "suspended"]
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional administrative notes about the user.",
+          "maxLength": 240
+        },
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID linked once the user signs in (empty string before first sign-in).",
+          "maxLength": 128
+        },
+        "createdByUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator who created this record.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the user record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the user's most recent sign-in."
+        }
+      },
+      "required": [
+        "email",
+        "displayName",
+        "role",
+        "planTier",
+        "status",
+        "notes",
+        "uid",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Trusted administrator lookup document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Normalized lowercase email address of the administrator.",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$"
+        },
+        "grantedByUid": {
+          "type": "string",
+          "description": "UID of the administrator who granted admin access.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "email", "grantedByUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/app_users/{userKey}": {
+      "schema": {
+        "$ref": "#/entities/AppUser"
+      },
+      "description": "Directory of administrator-provisioned user accounts keyed by sanitized email ID."
+    },
+    "/admins/{adminUid}": {
+      "schema": {
+        "$ref": "#/entities/AdminMember"
+      },
+      "description": "Trusted RBAC admin registry keyed by Firebase Auth UID."
+    }
+  }
+}

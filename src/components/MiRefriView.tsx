@@ -7,6 +7,7 @@ import {
   Heart,
   Lightbulb,
   Plus,
+  RefreshCw,
   Search,
   Sparkles,
   Trash2,
@@ -51,6 +52,7 @@ interface MiRefriViewProps {
   onOpenScanner: () => void;
   onRunManualSearch: (queryLabel?: string) => void;
   onInventRecipe: () => void;
+  onInventAnother: () => void;
   onSelectRecipe: (ranked: RankedRecipe) => void;
   onToggleFavorite: (recipeId: string) => void;
   onUpgradePlan: () => void;
@@ -78,6 +80,7 @@ export const MiRefriView: React.FC<MiRefriViewProps> = ({
   onOpenScanner,
   onRunManualSearch,
   onInventRecipe,
+  onInventAnother,
   onSelectRecipe,
   onToggleFavorite,
   onUpgradePlan,
@@ -671,13 +674,26 @@ export const MiRefriView: React.FC<MiRefriViewProps> = ({
                   <span>{recipe.substitutionTip}</span>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => onSelectRecipe(item)}
-                  className="w-full rounded-xl bg-stone-100 hover:bg-stone-200/80 py-2.5 text-xs font-bold text-[#1C1917] transition-colors min-h-[42px]"
-                >
-                  Ver receta y modo cocina
-                </button>
+                <div className={recipe.isCustomGenerated ? 'grid grid-cols-2 gap-2' : ''}>
+                  <button
+                    type="button"
+                    onClick={() => onSelectRecipe(item)}
+                    className="w-full rounded-xl bg-stone-100 hover:bg-stone-200/80 py-2.5 px-3 text-xs font-bold text-[#1C1917] transition-colors min-h-[42px]"
+                  >
+                    Ver receta y modo cocina
+                  </button>
+                  {recipe.isCustomGenerated && (
+                    <button
+                      type="button"
+                      onClick={onInventAnother}
+                      data-testid="card-invent-another-btn"
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-50 border border-amber-200 hover:bg-amber-100 py-2.5 px-3 text-xs font-bold text-[#C2410C] transition-colors min-h-[42px]"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                      <span>Otra idea</span>
+                    </button>
+                  )}
+                </div>
               </article>
             );
           })}

@@ -42,17 +42,37 @@ test('formatScaledAmount scales 1, 2, and 4 servings accurately', () => {
   assert.equal(formatScaledAmount(3, 1), '1 ½');
 });
 
-test('inventRecipeFromIngredients generates coherent Salvadoran recipe with custom ingredients', () => {
-  const custom = inventRecipeFromIngredients(
+test('inventRecipeFromIngredients generates diverse Salvadoran variations with custom ingredients', () => {
+  const v0 = inventRecipeFromIngredients(
     ['Huevos', 'Chipilín', 'Cuajada'],
-    'Salvadoreña'
+    'Salvadoreña',
+    0
   );
-  assert.equal(custom.cuisine, 'Salvadoreña');
-  assert.equal(custom.isCustomGenerated, true);
-  assert.ok(custom.title.includes('Cacerolada salvadoreña'));
-  assert.ok(custom.steps.some((step) => /cacerola|huacalito|comal/i.test(step)));
-  assert.equal(custom.ingredients.length, 3);
-  assert.ok(custom.timeMinutes >= 10 && custom.timeMinutes <= 30);
+  const v1 = inventRecipeFromIngredients(
+    ['Huevos', 'Chipilín', 'Cuajada'],
+    'Salvadoreña',
+    1
+  );
+  const v2 = inventRecipeFromIngredients(
+    ['Huevos', 'Chipilín', 'Cuajada'],
+    'Salvadoreña',
+    2
+  );
+  const v3 = inventRecipeFromIngredients(
+    ['Huevos', 'Chipilín', 'Cuajada'],
+    'Salvadoreña',
+    3
+  );
+
+  assert.equal(v0.cuisine, 'Salvadoreña');
+  assert.equal(v0.isCustomGenerated, true);
+  assert.ok(v0.title.includes('Huevos, Chipilín, Cuajada'));
+  assert.ok(v0.steps.some((step) => /cacerola|huacalito|comal|ollita/i.test(step)));
+  assert.equal(v0.ingredients.length, 3);
+  assert.ok(v0.timeMinutes >= 10 && v0.timeMinutes <= 30);
+
+  const uniqueTitles = new Set([v0.title, v1.title, v2.title, v3.title]);
+  assert.equal(uniqueTitles.size, 4);
 });
 
 test('inferIngredientMeta categorizes custom Salvadoran ingredients accurately', () => {
